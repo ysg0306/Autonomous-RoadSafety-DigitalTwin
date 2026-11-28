@@ -132,10 +132,21 @@ class SimulationTests(unittest.TestCase):
         mission.update(13, TARGETS[1], True, True)
         self.assertEqual(mission.status, "passed")
 
+    def test_mission_custom_duration(self):
+        mission = Mission(3.5)
+        mission.start(10)
+        mission.update(13.51, None, False, False)
+        self.assertEqual(mission.status, "failed")
+        for seconds in (0, -1, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                Mission(seconds)
+
     def test_mission_times_out(self):
         mission = Mission()
         mission.start(3)
-        mission.update(6.01, TARGETS[0], True, True)
+        mission.update(7, TARGETS[1], False, True)
+        self.assertEqual(mission.status, "running")
+        mission.update(7.01, TARGETS[0], True, True)
         self.assertEqual(mission.status, "failed")
 
     def test_ear_boundary_and_tracking_loss(self):

@@ -15,7 +15,7 @@ from uuid import uuid4
 
 EAR_LIMIT = 0.20
 EYES_CLOSED_SECONDS = 1.5
-MISSION_SECONDS = 3.0
+MISSION_SECONDS = 4.0
 PITCH_LIMIT = 35.0
 MODES = ("alcohol", "pedestrian", "drowsy")
 TARGETS = ((0.30, 0.65), (0.70, 0.65))
@@ -73,7 +73,10 @@ def utc_now():
 
 
 class Mission:
-    def __init__(self):
+    def __init__(self, seconds=MISSION_SECONDS):
+        if not math.isfinite(seconds) or seconds <= 0:
+            raise ValueError("mission seconds must be finite and positive")
+        self.seconds = seconds
         self.status = "waiting"
         self.target = 0
         self.deadline = 0.0
@@ -83,14 +86,14 @@ class Mission:
     def start(self, now):
         self.status = "running"
         self.target = 0
-        self.deadline = now + MISSION_SECONDS
+        self.deadline = now + self.seconds
         self.pinched = False
         self.elapsed_ms = 0
 
     def update(self, now, cursor, pinched, looking):
         if self.status != "running":
             return
-        self.elapsed_ms = int(min(MISSION_SECONDS, max(0, now - self.deadline + MISSION_SECONDS)) * 1000)
+        self.elapsed_ms = int(min(self.seconds, max(0, now - self.deadline + self.seconds)) * 1000)
         if now > self.deadline:
             self.status = "failed"
             return
@@ -255,7 +258,7 @@ def demo_pedestrian(elapsed):
                 head_pitch_deg=40.0 if 2 <= elapsed < 4 else 0.0)
 
 
-def run_demo(mobius, alcohol_result):
+def run_demo(mobius, alcohol_result, mission_seconds=MISSION_SECONDS):
     active = ActiveMode(mobius)
     started = time.monotonic()
     while True:
@@ -267,8 +270,8 @@ def run_demo(mobius, alcohol_result):
             elapsed = now - started
             mode = active.request["mode"]
             if mode == "alcohol":
-                data = dict(mission="running" if elapsed < 3 else alcohol_result,
-                            elapsed_ms=min(int(elapsed * 1000), 3000), iris_range=0.06)
+                data = dict(mission="running" if elapsed < mission_seconds else alcohol_result,
+                            elapsed_ms=min(int(elapsed * 1000), int(mission_seconds * 1000)), iris_range=0.06)
             elif mode == "drowsy":
                 closed = 2 <= elapsed < 6
                 closed_ms = int((elapsed - 2) * 1000) if closed else 0
@@ -293,7 +296,7 @@ def run_camera(mobius, args):
         if len(polygon) < 3 or any(len(point) != 2 or any(not 0 <= v <= 1 for v in point)
                                    for point in polygon):
             raise ValueError(f"invalid polygon: {key}")
-    mission, eyes = Mission(), EyeClosure()
+    mission, eyes = Mission(args.mission_seconds), EyeClosure()
     iris_bounds = None
     pitch_baseline = None
     timestamp = 0
@@ -330,7 +333,7 @@ def run_camera(mobius, args):
 
         while True:
             if active.poll(time.monotonic()):
-                mission, eyes = Mission(), EyeClosure()
+                mission, eyes = Mission(args.mission_seconds), EyeClosure()
                 iris_bounds = pitch_baseline = None
             mode = active.request["mode"] if active.request else None
             try:
@@ -385,7 +388,7 @@ def run_camera(mobius, args):
                                            6, (40, 240, 70) if pinched else (200, 200, 200), -1)
                 data = dict(mission=mission.status, elapsed_ms=mission.elapsed_ms,
                             iris_range=iris_bounds[1] - iris_bounds[0] if iris_bounds and iris_bounds[2] > 1 else None)
-                detail = f"{mission.status} {mission.elapsed_ms} ms"
+                detail = f"{mission.status} {mission.elapsed_ms / 1000:.1f}/{mission.seconds:g} s"
             elif mode == "drowsy":
                 drowsy = eyes.update(ear, now)
                 elapsed = int((now - eyes.since) * 1000) if eyes.since is not None else 0
@@ -426,6 +429,8 @@ def run_camera(mobius, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mission-seconds", type=float, default=MISSION_SECONDS,
+                        help="alcohol mission time limit (default: 4 seconds)")
     parser.add_argument("--demo", action="store_true", help="send scripted observations for the active mode")
     parser.add_argument("--demo-alcohol", choices=("passed", "failed"), default="failed")
     parser.add_argument("--swap-red-blue", action="store_true",
@@ -435,9 +440,11 @@ def main():
     parser.add_argument("--models", type=Path, default=Path(__file__).parent / "models")
     parser.add_argument("--zones", type=Path, help="JSON with normalized road and near polygons")
     args = parser.parse_args()
+    if not math.isfinite(args.mission_seconds) or args.mission_seconds <= 0:
+        parser.error("--mission-seconds must be finite and positive")
     try:
         if args.demo:
-            run_demo(Mobius(), args.demo_alcohol)
+            run_demo(Mobius(), args.demo_alcohol, args.mission_seconds)
         else:
             run_camera(Mobius(), args)
     except KeyboardInterrupt:
