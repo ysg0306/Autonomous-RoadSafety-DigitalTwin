@@ -1,9 +1,10 @@
 import json
 import time
 import unittest
+from unittest.mock import Mock
 
 from ai_vision_publisher import EyeClosure, Mission, TARGETS, demo_pedestrian, in_polygon, utc_now
-from minecraft_dt_subscriber import MinecraftRoad, distance_speed, choose_state, decode_notification, mode_from_chat, valid_sample
+from minecraft_dt_subscriber import DrowsinessAlarm, MinecraftRoad, distance_speed, choose_state, decode_notification, mode_from_chat, valid_sample
 
 
 class FakeMinecraft:
@@ -21,6 +22,35 @@ class FakeMinecraft:
 
 
 class SimulationTests(unittest.TestCase):
+    def test_drowsiness_alarm_repeats_and_resets(self):
+        sound = Mock()
+        alarm = DrowsinessAlarm(sound)
+        alarm.update("NORMAL", 0)
+        sound.assert_not_called()
+        alarm.update("DROWSY", 1)
+        alarm.update("DROWSY", 2)
+        self.assertEqual(sound.call_count, 1)
+        alarm.update("DROWSY", 2.5)
+        self.assertEqual(sound.call_count, 2)
+        alarm.update("NORMAL", 2.6)
+        alarm.update("DROWSY", 2.7)
+        self.assertEqual(sound.call_count, 3)
+        alarm.update("TRACKING_LOST", 5)
+        alarm.update("SIGNAL_LOST", 7)
+        self.assertEqual(sound.call_count, 3)
+
+    def test_drowsy_vehicle_continues_slowly(self):
+        road = MinecraftRoad(FakeMinecraft(), (0, 64, 0))
+        road.update("DROWSY", "drowsy", False, 0)
+        for tick in range(1, 101):
+            road.update("DROWSY", "drowsy", False, tick * .05)
+        self.assertGreater(road.car, 0)
+        self.assertEqual(road.state, "DROWSY")
+        self.assertAlmostEqual(road.speed_ratio, .28 / .85)
+        road.update("NORMAL", "drowsy", False, 5.05)
+        self.assertGreater(road.speed_ratio, .28 / .85)
+        self.assertLess(road.speed_ratio, 1)
+
     def test_demo_keeps_pedestrian_until_visible_stop(self):
         road = MinecraftRoad(FakeMinecraft(), (0, 64, 0))
         road.update("NORMAL", "demo", False, 0)

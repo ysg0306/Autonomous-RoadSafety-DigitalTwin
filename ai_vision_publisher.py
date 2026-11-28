@@ -347,6 +347,8 @@ def run_camera(mobius, args):
                 time.sleep(0.1)
                 continue
 
+            if args.swap_red_blue:
+                frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             if mode != "pedestrian":
                 frame = cv2.flip(frame, 1)
             height, width = frame.shape[:2]
@@ -426,6 +428,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true", help="send scripted observations for the active mode")
     parser.add_argument("--demo-alcohol", choices=("passed", "failed"), default="failed")
+    parser.add_argument("--swap-red-blue", action="store_true",
+                        help="swap red/blue channels when camera colors are reversed")
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--camera-backend", choices=("opencv", "picamera2"), default="opencv")
     parser.add_argument("--models", type=Path, default=Path(__file__).parent / "models")

@@ -162,3 +162,8 @@ MQTT 콜백은 관측값을 큐로 넘기고, 메인 루프에서 채팅 조회�
 실제 AI 경로는 MediaPipe Tasks의 FaceLandmarker(음주·졸음), HandLandmarker(음주), PoseLandmarker(보행자)이며 모델명은 face_landmarker.task, hand_landmarker.task, pose_landmarker_lite.task이다. 실제 Pi에서는 기존 안내대로 모델과 requirements-vision.txt를 준비하고 CSI 카메라는 --camera-backend picamera2를 사용한다. Mobius 및 MQTT 환경변수, conf.js와 라즈베리파이 접속 설정은 변경하지 않았다.
 
 검증: `python -m unittest discover -s project -v`에서 9개 테스트 통과. 거리 경계, 접근 중 4단계 속도 제한과 3블록 정지, 위험 해소 후 가속, 추적·통신 유실 및 새 요청 초기화를 포함한다. 실제 카메라·Minecraft·Mobius 통합 시연은 아직 검증되지 않았다.
+
+
+## 졸음 경고음
+
+DROWSY 상태에서는 정지하지 않고 기존 저속(정상 속도의 약 33%) 주행을 유지하며, 제어 PC에서 즉시 경고음을 내고 1.5초마다 반복한다. Windows에서는 동봉한 drowsy_warning.wav를 비동기로 재생한다. 1200Hz의 짧은 삐 소리를 0.12초씩 네 번(사이 간격 0.08초) 재생하며, 이 묶음을 1.5초마다 반복한다. 구독기를 복사할 때 WAV 파일도 같은 폴더에 둔다. 다른 OS에서는 터미널 벨을 사용하므로 터미널 소리 설정에 따라 들리지 않을 수 있다. 정상 상태로 복귀하거나 모드가 바뀌면 반복 경고를 해제하고 점진 가속한다. 이미 재생 중인 짧은 소리는 끝까지 들릴 수 있다. 카메라 추적 또는 통신이 유실된 경우에는 기존 정지 동작을 유지한다.

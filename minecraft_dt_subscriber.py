@@ -5,6 +5,7 @@ from datetime import datetime
 import json
 import math
 import os
+from pathlib import Path
 from queue import Empty, SimpleQueue
 from threading import Event
 import time
@@ -21,6 +22,35 @@ COLORS = {
     "PEDESTRIAN_ALERT": 1, "AEB": 14, "TRACKING_LOST": 4, "SIGNAL_LOST": 8,
 }
 MOVE_INTERVAL = {"NORMAL": 0.28, "PEDESTRIAN_ALERT": 0.28, "DROWSY": 0.85}
+
+
+def play_warning():
+    """Play a nonblocking warning on the controller PC."""
+    if os.name == "nt":
+        import winsound
+        winsound.PlaySound(str(Path(__file__).with_name("drowsy_warning.wav")),
+                           winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+    else:
+        print("\a", end="", flush=True)
+
+
+class DrowsinessAlarm:
+    def __init__(self, play=play_warning):
+        self.play = play
+        self.next_warning = None
+        self.available = True
+
+    def update(self, state, now):
+        if state != "DROWSY":
+            self.next_warning = None
+            return
+        if self.available and (self.next_warning is None or now >= self.next_warning):
+            try:
+                self.play()
+            except (OSError, RuntimeError) as error:
+                print(f"[AUDIO] Warning unavailable: {error}", flush=True)
+                self.available = False
+            self.next_warning = now + 1.5
 
 
 def choose_state(observation, red_signal=True, distance_blocks=None):
@@ -303,6 +333,7 @@ def run(args):
         received_at = activated_at = 0.0
         next_chat = 0.0
         next_feedback = 0.0
+        alarm = DrowsinessAlarm()
         while True:
             now = time.monotonic()
             if now >= next_chat:
@@ -349,6 +380,7 @@ def run(args):
                          else "SIGNAL_LOST")
             occupied = fresh["measurements"].get("road_occupied") if fresh else None
             changed = road.update(state, active["request_id"] if active else None, occupied, now)
+            alarm.update(road.state, now)
             if active and (changed or now >= next_feedback):
                 feedback = road.feedback(active, fresh)
                 if changed:
