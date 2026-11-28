@@ -4,3 +4,9 @@ __pycache__/
 .env
 .env.*
 models/
+
+*.sqlite3
+
+*.sqlite3-*
+
+freeboard/

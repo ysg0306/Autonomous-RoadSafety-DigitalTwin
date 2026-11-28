@@ -83,3 +83,8 @@ DROWSY 상태에서는 정지하지 않고 기존 저속(정상 속도의 약 33
 
 
 알콜 모의검사 기본 제한 시간은 4초이며 `--mission-seconds 3.5`처럼 조정할 수 있다. 실제 카메라와 데모에 동일하게 적용하고, 프리뷰에 경과 시간/제한 시간을 초 단위로 표시한다.
+
+
+## Freeboard 기능별 대시보드
+
+수업에서 사용한 Freeboard에 알콜·졸음·보행자의 핵심 값을 표시한다. 노트북에서 `freeboard_bridge.py`를 실행하면 Mobius 최신값을 수집하고 로컬 SQLite에 보관하며 CSV로 내보낼 수 있다. 설정 파일은 `freeboard_dashboard.json`이며 자세한 실행은 [Freeboard 안내](FREEBOARD_GUIDE.md)를 따른다. 기존 리소스브라우저와 연결 설정은 유지한다.

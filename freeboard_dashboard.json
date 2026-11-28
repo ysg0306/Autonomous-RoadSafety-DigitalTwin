@@ -1,0 +1,403 @@
+{
+  "version": 1,
+  "allow_edit": true,
+  "plugins": [],
+  "columns": 3,
+  "panes": [
+    {
+      "title": "연결 및 현재 시연",
+      "width": 1,
+      "col_width": 3,
+      "row": {
+        "3": 1
+      },
+      "col": {
+        "3": 1
+      },
+      "widgets": [
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "Mobius 연결",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].connection; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "현재 모드",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].active_mode; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "현재 요청 ID",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].request_id; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        }
+      ]
+    },
+    {
+      "title": "알콜 · 시선/손동작 모의검사",
+      "width": 1,
+      "col_width": 1,
+      "row": {
+        "3": 9
+      },
+      "col": {
+        "3": 1
+      },
+      "widgets": [
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "데이터 상태",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].alcohol.data_status; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "검사 결과",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].alcohol.mission; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "검사 소요 시간",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].alcohol.elapsed_ms; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "ms",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "홍채 중심 변동폭",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].alcohol.iris_range; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "차량 제어 상태",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].alcohol.vehicle_state; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "마지막 측정 시각 UTC",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].alcohol.observed_at; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "마지막 제어 시각 UTC",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].alcohol.feedback_at; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "측정 요청 ID",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].alcohol.request_id; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        }
+      ]
+    },
+    {
+      "title": "졸음 · EAR 기준 0.20 / 1.5초",
+      "width": 1,
+      "col_width": 1,
+      "row": {
+        "3": 9
+      },
+      "col": {
+        "3": 2
+      },
+      "widgets": [
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "데이터 상태",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].drowsy.data_status; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "눈 종횡비 EAR",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].drowsy.ear; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": true,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "눈 감김 지속 시간",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].drowsy.eyes_closed_ms; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "ms",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "졸음 판정",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].drowsy.drowsy; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "차량 제어 상태",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].drowsy.vehicle_state; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "마지막 측정 시각 UTC",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].drowsy.observed_at; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "마지막 제어 시각 UTC",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].drowsy.feedback_at; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "측정 요청 ID",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].drowsy.request_id; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        }
+      ]
+    },
+    {
+      "title": "보행자 · 거리 기반 감속 / AEB",
+      "width": 1,
+      "col_width": 1,
+      "row": {
+        "3": 9
+      },
+      "col": {
+        "3": 3
+      },
+      "widgets": [
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "데이터 상태",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].pedestrian.data_status; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "차도 점유",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].pedestrian.road_occupied; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "차량 앞쪽 거리",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].pedestrian.distance_blocks; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "블록",
+            "sparkline": true,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "정상 대비 차량 속도",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].pedestrian.speed_percent; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "%",
+            "sparkline": true,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "긴급 제동",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].pedestrian.aeb; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "고개 숙임 각도",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].pedestrian.head_pitch_deg; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "°",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "영상 내 거리 구간",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].pedestrian.distance_zone; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "차량 제어 상태",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].pedestrian.vehicle_state; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "마지막 측정 시각 UTC",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].pedestrian.observed_at; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "마지막 제어 시각 UTC",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].pedestrian.feedback_at; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "측정 요청 ID",
+            "size": "regular",
+            "value": "var v = datasources[\"RoadSafety\"].pedestrian.request_id; return (v === null || v === undefined) ? \"—\" : v;",
+            "units": "",
+            "sparkline": false,
+            "animate": false
+          }
+        }
+      ]
+    }
+  ],
+  "datasources": [
+    {
+      "name": "RoadSafety",
+      "type": "JSON",
+      "settings": {
+        "url": "/api/dashboard",
+        "refresh": 1,
+        "method": "GET",
+        "use_thingproxy": false,
+        "headers": []
+      }
+    }
+  ]
+}
