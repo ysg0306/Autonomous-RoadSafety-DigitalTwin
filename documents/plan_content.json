@@ -1,0 +1,21 @@
+{
+  "title": "자율지능 IoT 시스템 프로젝트 계획서",
+  "identity": "학번: 202378064    이름: 유승균",
+  "project": "- 프로젝트명: MediaPipe 기반 마인크래프트 교통안전 디지털 트윈",
+  "recognition": "- 선택한 인식 기술: 손 제스처, 홍채 위치·눈 종횡비(EAR), 전신 자세 추정",
+  "need": "교통안전 학습에서 위험 상황을 실제 도로로 재현하기는 어렵다. USB 카메라로 운전자·보행자를 인식하고, Minecraft에서 시동 차단·졸음 경고·거리별 제동을 반복 시연하는 시스템을 구성한다.",
+  "model": "라즈베리파이에서 MediaPipe Face/Hand/Pose Landmarker로 시선·손가락 집기, EAR, 발목 위치·고개 각도를 추정한다.",
+  "data": "Mobius의 control에 모드·요청 ID, vision에 미션 결과·소요 시간·홍채 변동폭·EAR·차도 점유, feedback에 차량 상태·위치·속도·블록 거리를 저장한다.",
+  "rules": "알콜 모의: 4초 시선·손동작 미션 실패 시 시동 차단. 홍채 변동폭은 참고값이다.\n졸음: EAR < 0.20이 1.5초 지속되면 약 33% 저속 주행과 반복 비프음 경고.\n보행자: 차도 진입 시 전방 거리 >10블록 100%, 7~10블록 70%, 4~6블록 30%, 0~3블록 정지. 미검출·후방 보행자는 정상 주행하며 위험 해소 시 점진 가속한다.",
+  "minecraft": "채팅으로 세 모드를 선택한다. RaspberryJuice·mcpi로 61블록 도로의 차량·보행자·경보를 제어하고, Freeboard에 기능별 핵심 값을 표시한다.",
+  "reuse": "수업의 Mobius·nCube AE 설정(conf.js), HTTP 저장·MQTT 구독, OpenCV 영상 입력과 mcpi 블록 제어를 재사용한다.",
+  "new": "모드별 AI 판정, 요청 ID 검증, 거리별 감속·AEB·점진 가속, 졸음 경고음을 추가한다. Freeboard 수집·CSV 내보내기와 자동 테스트로 측정값·차량 반응을 확인한다.",
+  "effect": "한 대의 카메라로 세 시나리오를 전환하며 인식·IoT 저장·가상 차량 대응을 관찰한다. Freeboard에서 핵심 값과 제어 결과를 비교할 수 있다.",
+  "limits": "음주 미션은 혈중알코올농도 검사가 아니다. 블록 거리는 Minecraft 좌표이며 실제 거리 추정값이 아니다. 조명·가림·라즈베리파이 추론 지연이 영향을 주며, 보행자 미검출 시 정상 주행하므로 실제 안전 제어에 적용할 수 없다.",
+  "references": [
+    "[1] Google AI Edge, “MediaPipe Tasks.” Accessed: Nov. 28, 2026. [Online]. Available: https://developers.google.com/edge/mediapipe/solutions",
+    "[2] IoTKETI, “Mobius.” Accessed: Nov. 28, 2026. [Online]. Available: https://github.com/IoTKETI/Mobius",
+    "[3] zhuowei, “RaspberryJuice.” Accessed: Nov. 28, 2026. [Online]. Available: https://github.com/zhuowei/RaspberryJuice",
+    "[4] Freeboard, “freeboard.” Accessed: Nov. 28, 2026. [Online]. Available: https://github.com/Freeboard/freeboard"
+  ]
+}
