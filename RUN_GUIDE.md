@@ -44,6 +44,31 @@ python ai_vision_publisher.py --camera 0
 
 ## 검증 결과
 
-프로젝트 폴더에서 `python -m unittest -v`를 실행하면 미션 순서와 시간 초과, EAR 경계값, 차도 다각형, 모드 전환·MQTT 순서에 대한 테스트 5개를 실행한다.
+프로젝트 폴더에서 `python -m unittest -v`를 실행하면 미션 순서와 시간 초과, EAR 경계값, 차도 다각형, 모드 전환·MQTT 순서에 대한 테스트 9개를 실행한다.
 
 실제 Mobius(SQLite), nCube-Thyme, MQTT 브로커를 통과하는 연동 시험에서 음주 모의검사 통과·실패, 졸음 감속, 보행자 경보·AEB·정상 복귀, 데이터 유실 정지를 확인했다. 리소스브라우저에서 같은 요청 ID로 제어 결과를 확인했다. 해당 연동 시험의 영상 입력은 `--demo`였고, Minecraft 측에는 RaspberryJuice 소켓 명령을 받는 시험 장치를 사용했다. 실제 라즈베리파이 카메라와 Minecraft 월드에서의 시연은 실습 환경에서 검증한다.
+
+
+## 거리 기반 차량 제어 (2026-11-28)
+
+기존 61블록 도로와 횡단보도·보도·신호등 구성을 유지한다. 보행자 모드에서 카메라가 차도 점유를 확인하면, 차량 앞 블록과 횡단보도의 보행자 X 좌표 사이에 남은 진행 방향 거리로 속도를 제한한다. 카메라 영상의 픽셀 거리를 실제 미터나 블록으로 추정하는 방식은 아니다. 보행자가 차도 밖에 있으면 기존 접근·고개 숙임 경보를 유지한다.
+
+| 남은 블록 거리 | 정상 속도 대비 제한 |
+| --- | --- |
+| 10 초과 | 100% |
+| 7~10 | 70% |
+| 4~6 | 30% |
+| 3 이하 | 0%, AEB |
+
+차량이 이동할 때마다 거리를 다시 판정하며, 신호 색과 관계없이 차도 보행자에 대한 거리 제한을 적용한다. 감속과 긴급 정지는 즉시 적용한다. 위험 해소 후 속도 비율을 초당 0.5씩 올려 정지 상태에서 약 2초 후 정상 속도에 도달한다. 새 요청은 차량 위치와 속도를 초기화한다. 추적·통신 유실 정지는 유지한다. feedback에 speed_ratio, target_speed_ratio, pedestrian_distance_blocks를 추가한다. 기존 적색 신호 차도 진입 즉시 AEB 규칙은 이 거리 규칙으로 대체한다.
+
+### 현재 실행 환경 점검
+
+2026-11-28 노트북의 Python 3.12.14에서 OpenCV·NumPy·mcpi·paho는 발견됐고 MediaPipe·Picamera2는 발견되지 않았다. project/models 디렉터리와 세 모델 파일도 없다. OpenCV 카메라 0번은 열리지 않았으며 프레임 수신에 실패했다. 로컬 기본 포트 7579·1883·4711의 LISTEN 서버는 발견되지 않았다. 원격 라즈베리파이의 설치 상태나 카메라 동작은 이 결과로 판단할 수 없다.
+
+실제 AI 경로는 MediaPipe Tasks의 FaceLandmarker(음주·졸음), HandLandmarker(음주), PoseLandmarker(보행자)이며 모델명은 face_landmarker.task, hand_landmarker.task, pose_landmarker_lite.task이다. 실제 Pi에서는 기존 안내대로 모델과 requirements-vision.txt를 준비하고 CSI 카메라는 --camera-backend picamera2를 사용한다. Mobius 및 MQTT 환경변수, conf.js와 라즈베리파이 접속 설정은 변경하지 않았다.
+
+검증: `python -m unittest discover -s project -v`에서 9개 테스트 통과. 거리 경계, 접근 중 4단계 속도 제한과 3블록 정지, 위험 해소 후 가속, 추적·통신 유실 및 새 요청 초기화를 포함한다. 실제 카메라·Minecraft·Mobius 통합 시연은 아직 검증되지 않았다.
+
+
+보행자 `--demo` 타임라인: 모드 선택 후 0~2초 정상, 2~4초 접근 경보, 4~24초 차도 점유(주황색 보행자 20초 유지), 24초 이후 차도 이탈 및 점진 재출발. 같은 시연을 반복하려면 `!mode pedestrian`을 다시 입력한다. 실제 카메라 모드의 점유 시간은 영상 판정을 따른다.

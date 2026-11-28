@@ -23,7 +23,7 @@ COLORS = {
 MOVE_INTERVAL = {"NORMAL": 0.28, "PEDESTRIAN_ALERT": 0.28, "DROWSY": 0.85}
 
 
-def choose_state(observation, red_signal=True):
+def choose_state(observation, red_signal=True, distance_blocks=None):
     if observation["status"] != "ok":
         return "TRACKING_LOST"
     mode = observation["mode"]
@@ -36,8 +36,12 @@ def choose_state(observation, red_signal=True):
         return "DROWSY" if data["drowsy"] else "NORMAL"
     if data["road_occupied"] is None:
         return "TRACKING_LOST"
-    if red_signal and data["road_occupied"]:
-        return "AEB"
+    if data["road_occupied"] and distance_blocks is not None:
+        return "AEB" if distance_blocks <= 3 else (
+            "PEDESTRIAN_ALERT" if distance_blocks <= 10 else "NORMAL")
+    if data["road_occupied"]:
+        # The road controller resolves the actual distance before moving.
+        return "PEDESTRIAN_ALERT"
     if data["distance_zone"] == "near" or (data["head_pitch_deg"] or 0) > PITCH_LIMIT:
         return "PEDESTRIAN_ALERT"
     return "NORMAL"
@@ -111,6 +115,23 @@ def ensure_subscription(mobius, name, target):
             raise RuntimeError(f"Subscription {name} uses different settings. Choose --subscription.")
 
 
+ROAD_LENGTH = 61
+ROAD_HALF_WIDTH = 4
+CROSSING = 36
+CAR_LENGTH = 4
+
+
+def distance_speed(distance):
+    """Speed cap for the remaining whole-block gap to a pedestrian."""
+    if distance <= 3:
+        return 0.0
+    if distance < 7:
+        return 0.3
+    if distance <= 10:
+        return 0.7
+    return 1.0
+
+
 class MinecraftRoad:
     def __init__(self, mc, origin):
         self.mc = mc
@@ -121,50 +142,82 @@ class MinecraftRoad:
         self.pedestrian_in_road = None
         self.drive = None
         self.last_move = time.monotonic()
+        self.speed_ratio = 0.0
+        self.move_credit = 0.0
+        self.target_speed_ratio = 0.0
 
         x, y, z = origin
-        mc.setBlocks(x, y - 1, z - 1, x + 30, y - 1, z + 1, WOOL, 15)
-        for lane in (-1, 1):
-            mc.setBlock(x + 18, y - 1, z + lane, WOOL, 0)
-        mc.setBlocks(x, y, z, x + 30, y, z, 0)
-        mc.setBlock(x + 18, y, z + 4, WOOL, 14)  # Pedestrian light is red.
+        mc.setBlocks(x, y - 1, z - 6, x + ROAD_LENGTH - 1, y - 1, z + 6, WOOL, 8)
+        mc.setBlocks(x, y - 1, z - ROAD_HALF_WIDTH, x + ROAD_LENGTH - 1, y - 1, z + ROAD_HALF_WIDTH, WOOL, 15)
+        mc.setBlocks(x, y, z - 6, x + ROAD_LENGTH - 1, y + 2, z + 6, 0)
+        for lane in (-4, 4):
+            mc.setBlocks(x, y - 1, z + lane, x + ROAD_LENGTH - 1, y - 1, z + lane, WOOL, 0)
+        for lane in range(-3, 4, 2):
+            mc.setBlocks(x + CROSSING, y - 1, z + lane, x + CROSSING + 2, y - 1, z + lane, WOOL, 0)
+        mc.setBlocks(x + CROSSING, y, z + 6, x + CROSSING, y + 2, z + 6, 42)
+        mc.setBlock(x + CROSSING, y + 3, z + 6, WOOL, 14)
+
+    def pedestrian_distance(self):
+        # Longitudinal clearance from the vehicle front to the crossing pedestrian.
+        return max(0, CROSSING + 1 - (self.car + CAR_LENGTH - 1))
 
     def update(self, state, request_id, occupied, now):
         x, y, z = self.x, self.y, self.z
         if request_id and self.drive != request_id:
             self.drive = request_id
             self.car = 0
+            self.speed_ratio = self.move_credit = 0.0
             self.last_move = now
-        interval = MOVE_INTERVAL.get(state)
-        if interval is not None and now - self.last_move >= interval:
-            self.car = (self.car + 1) % 30
-            self.last_move = now
-        if interval is None:
-            self.last_move = now
-
+        dt = min(0.25, max(0.0, now - self.last_move))
+        self.last_move = now
         if occupied is None:
             occupied = bool(self.pedestrian_in_road) if state in ("AEB", "TRACKING_LOST", "SIGNAL_LOST") else False
+        if occupied and state in ("NORMAL", "PEDESTRIAN_ALERT", "AEB"):
+            cap = distance_speed(self.pedestrian_distance())
+            state = "AEB" if cap == 0 else ("PEDESTRIAN_ALERT" if cap < 1 else "NORMAL")
+        else:
+            cap = 1.0
+        target = min(cap, MOVE_INTERVAL["NORMAL"] / MOVE_INTERVAL[state]) if state in MOVE_INTERVAL else 0.0
+        self.target_speed_ratio = target
+        # Braking is immediate; recovery ramps from zero to full speed in two seconds.
+        self.speed_ratio = min(target, self.speed_ratio + 0.5 * dt)
+        if target == 0:
+            self.move_credit = 0.0
+        else:
+            self.move_credit += dt * self.speed_ratio / MOVE_INTERVAL["NORMAL"]
+            if self.move_credit >= 1:
+                self.car = (self.car + 1) % (ROAD_LENGTH - CAR_LENGTH + 1)
+                self.move_credit -= 1
+                if occupied:
+                    cap = distance_speed(self.pedestrian_distance())
+                    self.speed_ratio = min(self.speed_ratio, cap)
+                    self.target_speed_ratio = min(target, cap)
+                    state = "AEB" if cap == 0 else ("PEDESTRIAN_ALERT" if cap < 1 else "NORMAL")
+                    if cap == 0:
+                        self.move_credit = 0.0
+
         if occupied != self.pedestrian_in_road:
-            self.mc.setBlock(x + 18, y, z + 1, WOOL if occupied else 0, 1 if occupied else 0)
-            self.mc.setBlock(x + 18, y, z + 3, 0 if occupied else WOOL, 0 if occupied else 1)
+            self.mc.setBlocks(x + CROSSING + 1, y, z + 2, x + CROSSING + 1, y + 1, z + 2, WOOL if occupied else 0, 1 if occupied else 0)
+            self.mc.setBlocks(x + CROSSING + 1, y, z + 5, x + CROSSING + 1, y + 1, z + 5, 0 if occupied else WOOL, 0 if occupied else 1)
             self.pedestrian_in_road = occupied
         if self.drawn_car != self.car:
             if self.drawn_car is not None:
-                self.mc.setBlocks(x + self.drawn_car, y, z, x + self.drawn_car + 1, y, z, 0)
+                self.mc.setBlocks(x + self.drawn_car, y, z - 1, x + self.drawn_car + CAR_LENGTH - 1, y + 1, z + 1, 0)
             self.drawn_car = self.car
-            self.mc.setBlock(x + self.car, y, z, WOOL, 11)
-            self.mc.setBlock(x + self.car + 1, y, z, WOOL, 3)
+            self.mc.setBlocks(x + self.car, y, z - 1, x + self.car + CAR_LENGTH - 2, y, z + 1, WOOL, 11)
+            self.mc.setBlocks(x + self.car + CAR_LENGTH - 1, y, z - 1, x + self.car + CAR_LENGTH - 1, y, z + 1, WOOL, 3)
+            self.mc.setBlocks(x + self.car + 1, y + 1, z - 1, x + self.car + 2, y + 1, z + 1, WOOL, 3)
         changed = self.state != state
         if changed:
-            self.mc.setBlock(x, y, z - 2, WOOL, COLORS[state])
+            self.mc.setBlock(x, y, z - 5, WOOL, COLORS[state])
             self.mc.postToChat(f"[Road Safety] {state}")
             self.state = state
         return changed
 
     def feedback(self, active, sample):
-        lamp = self.mc.getBlockWithData(self.x, self.y, self.z - 2)
+        lamp = self.mc.getBlockWithData(self.x, self.y, self.z - 5)
         car_x = self.x + self.car
-        front = self.mc.getBlockWithData(car_x + 1, self.y, self.z)
+        front = self.mc.getBlockWithData(car_x + CAR_LENGTH - 1, self.y, self.z)
         verified = (lamp.id, lamp.data, front.id, front.data) == (
             WOOL, COLORS[self.state], WOOL, 3,
         )
@@ -173,6 +226,9 @@ class MinecraftRoad:
             "seq": sample["seq"] if sample else None,
             "state": self.state,
             "vehicle_x": car_x,
+            "speed_ratio": round(self.speed_ratio, 3),
+            "target_speed_ratio": self.target_speed_ratio,
+            "pedestrian_distance_blocks": self.pedestrian_distance() if self.pedestrian_in_road else None,
             "minecraft_verified": verified,
             "applied_at": utc_now(),
         }
@@ -287,7 +343,7 @@ def run(args):
             fresh = current if (current and now - received_at < MAX_SAMPLE_AGE
                                 and sample_age(current, wall_time) < MAX_SAMPLE_AGE) else None
             if fresh:
-                state = choose_state(fresh)
+                state = choose_state(fresh, distance_blocks=road.pedestrian_distance())
             else:
                 state = ("WAITING" if active is None or now - activated_at < MAX_SAMPLE_AGE
                          else "SIGNAL_LOST")

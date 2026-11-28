@@ -247,6 +247,14 @@ class ActiveMode:
         self.last_state = state
 
 
+def demo_pedestrian(elapsed):
+    # Keep the crossing occupied long enough for the 61-block road approach,
+    # both slowdown bands and a visible stop before clearing the hazard.
+    return dict(distance_zone="near" if 2 <= elapsed < 25 else "far",
+                road_occupied=4 <= elapsed < 24,
+                head_pitch_deg=40.0 if 2 <= elapsed < 4 else 0.0)
+
+
 def run_demo(mobius, alcohol_result):
     active = ActiveMode(mobius)
     started = time.monotonic()
@@ -267,9 +275,7 @@ def run_demo(mobius, alcohol_result):
                 data = dict(ear=0.12 if closed else 0.30, eyes_closed_ms=closed_ms,
                             drowsy=closed_ms >= 1500)
             else:
-                data = dict(distance_zone="near" if 2 <= elapsed < 8 else "far",
-                            road_occupied=4 <= elapsed < 7,
-                            head_pitch_deg=40.0 if 2 <= elapsed < 4 else 0.0)
+                data = demo_pedestrian(elapsed)
             active.publish("ok", data, utc_now(), now)
         time.sleep(0.05)
 
