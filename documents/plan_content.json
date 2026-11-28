@@ -3,19 +3,22 @@
   "identity": "학번: 202378064    이름: 유승균",
   "project": "- 프로젝트명: MediaPipe 기반 마인크래프트 교통안전 디지털 트윈",
   "recognition": "- 선택한 인식 기술: 손 제스처, 홍채 위치·눈 종횡비(EAR), 전신 자세 추정",
-  "need": "교통안전 학습에서 위험 상황을 실제 도로로 재현하기는 어렵다. USB 카메라로 운전자·보행자를 인식하고, Minecraft에서 시동 차단·졸음 경고·거리별 제동을 반복 시연하는 시스템을 구성한다.",
-  "model": "라즈베리파이에서 MediaPipe Face/Hand/Pose Landmarker로 시선·손가락 집기, EAR, 발목 위치·고개 각도를 추정한다.",
-  "data": "Mobius의 control에 모드·요청 ID, vision에 미션 결과·소요 시간·홍채 변동폭·EAR·차도 점유, feedback에 차량 상태·위치·속도·블록 거리를 저장한다.",
-  "rules": "알콜 모의: 4초 시선·손동작 미션 실패 시 시동 차단. 홍채 변동폭은 참고값이다.\n졸음: EAR < 0.20이 1.5초 지속되면 약 33% 저속 주행과 반복 비프음 경고.\n보행자: 차도 진입 시 전방 거리 >10블록 100%, 7~10블록 70%, 4~6블록 30%, 0~3블록 정지. 미검출·후방 보행자는 정상 주행하며 위험 해소 시 점진 가속한다.",
-  "minecraft": "채팅으로 세 모드를 선택한다. RaspberryJuice·mcpi로 61블록 도로의 차량·보행자·경보를 제어하고, Freeboard에 기능별 핵심 값을 표시한다.",
-  "reuse": "수업의 Mobius·nCube AE 설정(conf.js), HTTP 저장·MQTT 구독, OpenCV 영상 입력과 mcpi 블록 제어를 재사용한다.",
-  "new": "모드별 AI 판정, 요청 ID 검증, 거리별 감속·AEB·점진 가속, 졸음 경고음을 추가한다. Freeboard 수집·CSV 내보내기와 자동 테스트로 측정값·차량 반응을 확인한다.",
-  "effect": "한 대의 카메라로 세 시나리오를 전환하며 인식·IoT 저장·가상 차량 대응을 관찰한다. Freeboard에서 핵심 값과 제어 결과를 비교할 수 있다.",
-  "limits": "음주 미션은 혈중알코올농도 검사가 아니다. 블록 거리는 Minecraft 좌표이며 실제 거리 추정값이 아니다. 조명·가림·라즈베리파이 추론 지연이 영향을 주며, 보행자 미검출 시 정상 주행하므로 실제 안전 제어에 적용할 수 없다.",
+  "need": "최근에도 음주·졸음운전으로 운전자와 주변 사람에게 피해가 발생하고 있다. 2026년 11월 25일 청주에서는 음주 상태로 운전하던 차량이 전신주와 충돌해 동승자 1명이 숨지고 3명이 다쳤다고 보도됐다[1]. 같은 해 1월 4일 서해안고속도로에서는 사고 수습 현장을 뒤따르던 차량이 덮쳐 경찰관과 견인차 기사가 숨졌으며, 해당 운전자는 졸음운전을 했다고 진술한 것으로 보도됐다[2].\n\n이러한 문제에 대응하는 방법 중 하나로, 운전자 상태와 보행자 진입을 인식해 시동 차단·경고·감속·정지로 연결하는 시스템을 기획했다. 운전자의 주의에만 의존하는 방식에 상태 인식과 자동 대응을 더하는 과정을 살펴보려는 것이다.\n\n실제 도로에서 위험을 재현하기는 어려우므로 USB 카메라·라즈베리파이·Mobius를 Minecraft와 연결한 교육용 디지털 트윈으로 구성한다. 음주 관련 시선·손동작 모의검사, 눈 감김 기반 졸음 경고, 보행자 진입 시 거리별 제동을 시연하고 Freeboard에서 측정값과 차량 반응을 확인한다. 실제 사고 감소 효과를 입증하기보다 위험 감지와 대응의 연결을 학습·검증하는 데 목적을 둔다.",
+  "model": "USB 카메라 영상을 OpenCV로 입력하고 라즈베리파이에서 MediaPipe Face/Hand/Pose Landmarker를 실행한다. 얼굴·홍채와 손끝 좌표로 시선·집기를, 양안 EAR로 눈 감김을, 발목·코·귀 좌표로 차도 점유와 고개 기울기를 추정한다.",
+  "data": "Mobius의 control에는 모드·요청 ID를, vision에는 미션 결과·경과 시간·홍채 변동폭·EAR·눈 감김 시간·차도 점유를 저장한다. feedback에는 같은 요청 ID의 차량 상태·위치·속도 비율·블록 거리를 기록해 관측과 대응을 비교한다.",
+  "rules": "알콜 모의: 얼굴·손이 확인되면 4초 미션을 시작한다. 정면을 보며 두 표적을 순서대로 집으면 출발하고, 실패하면 시동을 차단한다. 홍채 변동폭은 참고값이다.\n졸음: EAR < 0.20이 1.5초 지속되면 약 33% 저속 주행과 4회 비프음 반복 경고를 적용한다. 정상 복귀 시 경고를 해제한다.\n보행자: 차도 진입 시 전방 거리 >10블록 100%, 7~10블록 70%, 4~6블록 30%, 0~3블록 정지. 미검출·이미 지나친 보행자는 정상 주행하며 위험 해소 시 점진 가속한다.",
+  "minecraft": "일반 채팅으로 세 모드를 선택하고 RaspberryJuice·mcpi로 61블록 도로의 차량·보행자·상태 표시를 제어한다. 판단 결과를 Minecraft에 반영하고 Freeboard에 기능별 핵심 값과 차량 상태를 표시한다.",
+  "reuse": "수업에서 구축한 Mobius 서버·nCube AE 설정(conf.js), HTTP 저장·MQTT 알림 수신, OpenCV 영상 입력과 RaspberryJuice·mcpi 블록 제어 구조를 재사용한다. 기존 장치 연결 설정과 확장된 Minecraft 맵을 유지한다.",
+  "new": "세 모드의 MediaPipe 판정과 채팅 전환, 요청 ID·관측 순번 검증을 추가한다. 차량에 거리별 감속·AEB·점진 가속과 졸음 경고음을 적용한다.\nFreeboard로 미션 결과·EAR·차도 점유·차량 거리·속도를 표시하고 수집 기록을 CSV로 내보낸다. 정상·위험·모드 전환 상황에서 관측값과 차량 상태를 대조하며 자동 테스트로 경계 조건을 확인한다.",
+  "effect": "실제 도로에서 위험을 만들지 않고 한 대의 카메라로 세 시나리오를 반복 시연할 수 있다. 카메라 인식부터 IoT 저장, 판단, 가상 차량 대응까지의 흐름을 관찰하고 Freeboard에서 핵심 값과 제어 결과를 비교하는 교통안전·AIoT 학습 환경을 제공한다.",
+  "limits": "음주 미션은 시선·손동작 모의검사이며 혈중알코올농도를 측정하거나 실제 음주 여부를 판정하지 않는다. 보행자 블록 거리는 Minecraft 좌표이며 카메라의 실거리 추정값이 아니다.\n조명·가림·카메라 각도와 라즈베리파이 추론 지연이 인식에 영향을 준다. 보행자 미검출 시 정상 주행하는 시연 정책이므로 실제 차량 안전 제어에 적용할 수 없다. 인식 정확도·반응 지연과 실제 사고 예방 효과는 별도의 정량 검증이 필요하다.",
   "references": [
-    "[1] Google AI Edge, “MediaPipe Tasks.” Accessed: Nov. 28, 2026. [Online]. Available: https://developers.google.com/edge/mediapipe/solutions",
-    "[2] IoTKETI, “Mobius.” Accessed: Nov. 28, 2026. [Online]. Available: https://github.com/IoTKETI/Mobius",
-    "[3] zhuowei, “RaspberryJuice.” Accessed: Nov. 28, 2026. [Online]. Available: https://github.com/zhuowei/RaspberryJuice",
-    "[4] Freeboard, “freeboard.” Accessed: Nov. 28, 2026. [Online]. Available: https://github.com/Freeboard/freeboard"
-  ]
+    "[1] 이성민, “직장 동료 태우고 음주운전하다 사고…1명 사망·3명 부상,” 연합뉴스, Nov. 25, 2026. [Online]. Available: https://www.yna.co.kr/view/AKR20261125090900064",
+    "[2] 정경재·나보배, “고속도로서 사고 수습하던 경찰관, 졸음운전 차에 치여 사망(종합2보),” 연합뉴스, Jan. 4, 2026. [Online]. Available: https://www.yna.co.kr/view/AKR20260104004952055",
+    "[3] Google AI Edge, “MediaPipe Tasks.” [Online]. Available: https://developers.google.com/edge/mediapipe/solutions",
+    "[4] IoTKETI, “Mobius.” [Online]. Available: https://github.com/IoTKETI/Mobius",
+    "[5] zhuowei, “RaspberryJuice.” [Online]. Available: https://github.com/zhuowei/RaspberryJuice",
+    "[6] Freeboard, “freeboard.” [Online]. Available: https://github.com/Freeboard/freeboard"
+  ],
+  "reference_note": "웹 자료 열람일: 2026년 11월 28일."
 }

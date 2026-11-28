@@ -10,7 +10,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Flowable
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Flowable, PageBreak
 
 
 class SystemDiagram(Flowable):
@@ -70,22 +70,22 @@ def main():
     data = json.loads(args.content.read_text(encoding='utf-8'))
     pdfmetrics.registerFont(TTFont('Plan', args.font))
     pdfmetrics.registerFont(TTFont('PlanBold', args.bold_font))
-    body=ParagraphStyle('body',fontName='Plan',fontSize=9.1,leading=12.1,wordWrap='CJK',spaceAfter=0)
+    body=ParagraphStyle('body',fontName='Plan',fontSize=10.1,leading=14.8,wordWrap='CJK',spaceAfter=0)
     title=ParagraphStyle('title',parent=body,fontName='PlanBold',fontSize=14,leading=20,alignment=TA_CENTER)
-    identity=ParagraphStyle('identity',parent=body,fontName='PlanBold',fontSize=9.2,alignment=TA_RIGHT)
-    heading=ParagraphStyle('heading',parent=body,fontName='PlanBold',fontSize=10.4,leading=15,spaceBefore=6,spaceAfter=3,keepWithNext=True)
-    sub=ParagraphStyle('sub',parent=heading,fontSize=9.7,leading=13,spaceBefore=3,spaceAfter=3)
-    refs=ParagraphStyle('refs',parent=body,fontSize=7.2,leading=10,wordWrap='CJK')
+    identity=ParagraphStyle('identity',parent=body,fontName='PlanBold',fontSize=10,alignment=TA_RIGHT)
+    heading=ParagraphStyle('heading',parent=body,fontName='PlanBold',fontSize=11.2,leading=17,spaceBefore=8,spaceAfter=5,keepWithNext=True)
+    sub=ParagraphStyle('sub',parent=heading,fontSize=10.4,leading=15,spaceBefore=5,spaceAfter=4)
+    refs=ParagraphStyle('refs',parent=body,fontSize=8.3,leading=12.5,spaceAfter=6,wordWrap='CJK')
     caption=ParagraphStyle('caption',parent=body,fontSize=8.2,alignment=TA_CENTER,spaceBefore=3,spaceAfter=3)
     width=A4[0]-170
     def p(text,style=body):
         return Paragraph(escape(text).replace('\n','<br/>'),style)
     def table(rows,header=False):
         rows=[[p(cell) for cell in row] for row in rows]
-        t=Table(rows,colWidths=[96,width-96],hAlign='LEFT')
+        t=Table(rows,colWidths=[110,width-110],hAlign='LEFT')
         commands=[('GRID',(0,0),(-1,-1),.55,colors.black),('VALIGN',(0,0),(-1,-1),'MIDDLE'),
                   ('LEFTPADDING',(0,0),(-1,-1),5),('RIGHTPADDING',(0,0),(-1,-1),5),
-                  ('TOPPADDING',(0,0),(-1,-1),2.5),('BOTTOMPADDING',(0,0),(-1,-1),2.5)]
+                  ('TOPPADDING',(0,0),(-1,-1),4),('BOTTOMPADDING',(0,0),(-1,-1),4)]
         if header:
             commands += [('BACKGROUND',(0,0),(-1,0),colors.HexColor('#dedede'))]
         t.setStyle(TableStyle(commands))
@@ -93,14 +93,16 @@ def main():
     story=[p(data['title'],title),Spacer(1,3),p(data['identity'],identity),Spacer(1,9),
            p(data['project']),p(data['recognition']),p('1. 문제점 또는 필요성',heading),p(data['need']),
            p('2. 제안 시스템',heading),p('2-1 전체 시스템',sub),SystemDiagram(width),
-           p('시스템 구성 및 데이터 흐름',caption),p('2-2 구성',sub),
+           p('시스템 구성 및 데이터 흐름',caption),PageBreak(),p('2-2 구성',sub),
            table([['항목','내용'],['모델',data['model']],['Mobius 저장 데이터',data['data']],
                   ['판단 조건·자동 대응',data['rules']],['Minecraft 활용 방식',data['minecraft']]],True),
            p('3. 구현 계획',heading),table([['재사용할 부분',data['reuse']],['수정·추가할 부분',data['new']]]),
-           p('4. 기대 효과 및 한계',heading),table([['항목','내용'],['기대 효과',data['effect']],['한계',data['limits']]],True),
+           PageBreak(),p('4. 기대 효과 및 한계',heading),table([['항목','내용'],['기대 효과',data['effect']],['한계',data['limits']]],True),
            p('5. 참고문헌',heading)]
     story += [p(ref,refs) for ref in data['references']]
-    doc=SimpleDocTemplate(str(args.output),pagesize=A4,leftMargin=85,rightMargin=85,topMargin=42,bottomMargin=34,
+    if data.get('reference_note'):
+        story.append(p(data['reference_note'],refs))
+    doc=SimpleDocTemplate(str(args.output),pagesize=A4,leftMargin=85,rightMargin=85,topMargin=48,bottomMargin=42,
                           title=data['title'],author='유승균',subject='MediaPipe 기반 마인크래프트 교통안전 디지털 트윈')
     doc.build(story)
 
