@@ -69,6 +69,8 @@ def choose_state(observation, red_signal=True, distance_blocks=None):
     if data["road_occupied"] is None:
         return "NORMAL"
     if data["road_occupied"] and distance_blocks is not None:
+        if distance_blocks < 0:
+            return "NORMAL"
         return "AEB" if distance_blocks <= 3 else (
             "PEDESTRIAN_ALERT" if distance_blocks <= 10 else "NORMAL")
     if data["road_occupied"]:
@@ -155,6 +157,8 @@ CAR_LENGTH = 4
 
 def distance_speed(distance):
     """Speed cap for the remaining whole-block gap to a pedestrian."""
+    if distance < 0:
+        return 1.0
     if distance <= 3:
         return 0.0
     if distance < 7:
@@ -190,8 +194,8 @@ class MinecraftRoad:
         mc.setBlock(x + CROSSING, y + 3, z + 6, WOOL, 14)
 
     def pedestrian_distance(self):
-        # Longitudinal clearance from the vehicle front to the crossing pedestrian.
-        return max(0, CROSSING + 1 - (self.car + CAR_LENGTH - 1))
+        # Signed longitudinal gap: negative means the vehicle front has passed the pedestrian.
+        return CROSSING + 1 - (self.car + CAR_LENGTH - 1)
 
     def update(self, state, request_id, occupied, now):
         x, y, z = self.x, self.y, self.z

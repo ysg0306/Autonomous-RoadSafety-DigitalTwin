@@ -74,8 +74,25 @@ class SimulationTests(unittest.TestCase):
         self.assertAlmostEqual(road.speed_ratio, 1)
         self.assertFalse(demo_pedestrian(24)["road_occupied"])
 
+    def test_pedestrian_behind_vehicle_does_not_trigger_aeb(self):
+        road = MinecraftRoad(FakeMinecraft(), (0, 64, 0))
+        road.update("NORMAL", "passed", False, 0)
+        road.car = 35  # front=38, pedestrian=37: already behind the front
+        road.speed_ratio = 1
+        sample = dict(mode="pedestrian", status="ok", measurements=dict(
+            road_occupied=True, distance_zone="near", head_pitch_deg=0))
+        self.assertEqual(road.pedestrian_distance(), -1)
+        state = choose_state(sample, distance_blocks=road.pedestrian_distance())
+        self.assertEqual(state, "NORMAL")
+        road.update(state, "passed", True, .05)
+        self.assertEqual(road.state, "NORMAL")
+        self.assertEqual(road.speed_ratio, 1)
+        for tick in range(2, 22):
+            road.update("NORMAL", "passed", True, tick * .05)
+        self.assertGreater(road.car, 35)
+
     def test_distance_boundaries(self):
-        for distance, expected in ((0, 0), (3, 0), (4, .3), (6, .3),
+        for distance, expected in ((-5, 1), (0, 0), (3, 0), (4, .3), (6, .3),
                                    (7, .7), (10, .7), (11, 1)):
             self.assertEqual(distance_speed(distance), expected)
 
