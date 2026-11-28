@@ -54,6 +54,8 @@ class DrowsinessAlarm:
 
 
 def choose_state(observation, red_signal=True, distance_blocks=None):
+    if observation["mode"] == "pedestrian" and observation["status"] == "tracking_lost":
+        return "NORMAL"
     if observation["status"] != "ok":
         return "TRACKING_LOST"
     mode = observation["mode"]
@@ -65,7 +67,7 @@ def choose_state(observation, red_signal=True, distance_blocks=None):
             return "TRACKING_LOST"
         return "DROWSY" if data["drowsy"] else "NORMAL"
     if data["road_occupied"] is None:
-        return "TRACKING_LOST"
+        return "NORMAL"
     if data["road_occupied"] and distance_blocks is not None:
         return "AEB" if distance_blocks <= 3 else (
             "PEDESTRIAN_ALERT" if distance_blocks <= 10 else "NORMAL")
@@ -379,6 +381,8 @@ def run(args):
                 state = ("WAITING" if active is None or now - activated_at < MAX_SAMPLE_AGE
                          else "SIGNAL_LOST")
             occupied = fresh["measurements"].get("road_occupied") if fresh else None
+            if fresh and fresh["mode"] == "pedestrian" and fresh["status"] == "tracking_lost":
+                occupied = False
             changed = road.update(state, active["request_id"] if active else None, occupied, now)
             alarm.update(road.state, now)
             if active and (changed or now >= next_feedback):

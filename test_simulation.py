@@ -3,7 +3,7 @@ import time
 import unittest
 from unittest.mock import Mock
 
-from ai_vision_publisher import EyeClosure, Mission, PedestrianOccupancy, TARGETS, demo_pedestrian, in_polygon, utc_now
+from ai_vision_publisher import EyeClosure, Mission, pedestrian_measurements, TARGETS, demo_pedestrian, in_polygon, utc_now
 from minecraft_dt_subscriber import DrowsinessAlarm, MinecraftRoad, distance_speed, choose_state, decode_notification, mode_from_chat, valid_sample
 
 
@@ -132,16 +132,23 @@ class SimulationTests(unittest.TestCase):
         mission.update(13, TARGETS[1], True, True)
         self.assertEqual(mission.status, "passed")
 
-    def test_empty_scene_and_pedestrian_tracking_loss(self):
-        presence = PedestrianOccupancy()
-        self.assertIs(presence.update(False, None), False)
-        self.assertIs(presence.update(True, True), True)
-        self.assertIsNone(presence.update(False, None))
-        self.assertIsNone(presence.update(False, None))
-        self.assertIs(presence.update(True, False), False)
-        self.assertIs(presence.update(False, None), False)
-        self.assertIsNone(presence.update(True, None))
-        self.assertIsNone(presence.update(False, None))
+    def test_pedestrian_tracking_loss_drives_normally(self):
+        for person in (False, True):
+            data = pedestrian_measurements(None, "near", 50, person)
+            self.assertFalse(data["road_occupied"])
+            sample = dict(mode="pedestrian", status="ok", measurements=data)
+            self.assertEqual(choose_state(sample), "NORMAL")
+            self.assertEqual(choose_state({**sample, "status": "tracking_lost"}), "NORMAL")
+            self.assertEqual(choose_state({**sample, "status": "camera_lost"}), "TRACKING_LOST")
+        occupied = pedestrian_measurements(True, "near", 10, True)
+        sample = dict(mode="pedestrian", status="ok", measurements=occupied)
+        self.assertEqual(choose_state(sample, distance_blocks=3), "AEB")
+        road = MinecraftRoad(FakeMinecraft(), (0, 64, 0))
+        road.update("AEB", "request", True, 0)
+        for tick in range(1, 61):
+            road.update("NORMAL", "request", False, tick * .05)
+        self.assertGreater(road.car, 0)
+        self.assertEqual(road.state, "NORMAL")
 
     def test_mission_custom_duration(self):
         mission = Mission(3.5)

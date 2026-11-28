@@ -188,19 +188,12 @@ def pose_reading(landmarks, world, road, nearby):
     return occupied, distance, math.degrees(math.atan2(dy, math.hypot(dx, dz)))
 
 
-class PedestrianOccupancy:
-    """Allow an initially empty demo scene; latch unresolved pedestrian hazards."""
-    def __init__(self):
-        self.unresolved = False
-
-    def update(self, person_detected, occupied):
-        if occupied is not None:
-            self.unresolved = bool(occupied)
-            return occupied
-        if person_detected:
-            # A visible person with hidden feet is not a confirmed clear road.
-            self.unresolved = True
-        return None if self.unresolved else False
+def pedestrian_measurements(occupied, distance, pitch, person_detected):
+    """In the pedestrian demo, unconfirmed occupancy means normal driving."""
+    if occupied is None:
+        occupied, distance, pitch = False, "far", None
+    return dict(distance_zone=distance, road_occupied=occupied, head_pitch_deg=pitch,
+                person_detected=person_detected)
 
 
 DEFAULT_ZONES = {
@@ -312,7 +305,6 @@ def run_camera(mobius, args):
                                    for point in polygon):
             raise ValueError(f"invalid polygon: {key}")
     mission, eyes = Mission(args.mission_seconds), EyeClosure()
-    pedestrian = PedestrianOccupancy()
     iris_bounds = None
     pitch_baseline = None
     timestamp = 0
@@ -351,7 +343,6 @@ def run_camera(mobius, args):
             if active.poll(time.monotonic()):
                 mission, eyes = Mission(args.mission_seconds), EyeClosure()
                 iris_bounds = pitch_baseline = None
-                pedestrian = PedestrianOccupancy()
             mode = active.request["mode"] if active.request else None
             try:
                 ok, frame = capture()
@@ -362,8 +353,6 @@ def run_camera(mobius, args):
             if not ok or frame is None:
                 eyes.update(None, now)
                 mission.update(now, None, False, False)
-                if mode == "pedestrian":
-                    pedestrian.unresolved = True
                 if mode:
                     active.publish("camera_lost", {}, observed_at, now)
                 time.sleep(0.1)
@@ -425,16 +414,12 @@ def run_camera(mobius, args):
                         zones["road"], zones["near"],
                     )
                 person_detected = bool(result.pose_landmarks)
-                occupied = pedestrian.update(person_detected, occupied)
-                if not person_detected and occupied is False:
-                    distance = "far"
                 if key == ord("c") and raw_pitch is not None:
                     pitch_baseline = raw_pitch
                 pitch = raw_pitch - pitch_baseline if raw_pitch is not None and pitch_baseline is not None else None
-                status = "tracking_lost" if occupied is None else "ok"
-                data = dict(distance_zone=distance, road_occupied=occupied, head_pitch_deg=pitch,
-                            person_detected=person_detected)
-                detail = f"person {person_detected}, road {occupied} | C: calibrate head"
+                status = "ok"
+                data = pedestrian_measurements(occupied, distance, pitch, person_detected)
+                detail = f"person {person_detected}, road {data['road_occupied']} | C: calibrate head"
                 for zone, color in (("road", (0, 0, 255)), ("near", (0, 220, 255))):
                     points = np.array([(x * width, y * height) for x, y in zones[zone]], dtype=np.int32)
                     cv2.polylines(frame, [points], True, color, 2)
