@@ -3,7 +3,7 @@ import time
 import unittest
 from unittest.mock import Mock
 
-from ai_vision_publisher import EyeClosure, Mission, TARGETS, demo_pedestrian, in_polygon, utc_now
+from ai_vision_publisher import EyeClosure, Mission, PedestrianOccupancy, TARGETS, demo_pedestrian, in_polygon, utc_now
 from minecraft_dt_subscriber import DrowsinessAlarm, MinecraftRoad, distance_speed, choose_state, decode_notification, mode_from_chat, valid_sample
 
 
@@ -131,6 +131,17 @@ class SimulationTests(unittest.TestCase):
         mission.update(12, TARGETS[1], False, True)
         mission.update(13, TARGETS[1], True, True)
         self.assertEqual(mission.status, "passed")
+
+    def test_empty_scene_and_pedestrian_tracking_loss(self):
+        presence = PedestrianOccupancy()
+        self.assertIs(presence.update(False, None), False)
+        self.assertIs(presence.update(True, True), True)
+        self.assertIsNone(presence.update(False, None))
+        self.assertIsNone(presence.update(False, None))
+        self.assertIs(presence.update(True, False), False)
+        self.assertIs(presence.update(False, None), False)
+        self.assertIsNone(presence.update(True, None))
+        self.assertIsNone(presence.update(False, None))
 
     def test_mission_custom_duration(self):
         mission = Mission(3.5)
