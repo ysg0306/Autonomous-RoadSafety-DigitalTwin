@@ -29,3 +29,8 @@
 - 현재: OpenCV 영상 입력·프리뷰 흐름, MediaPipe Face/Hand/Pose, 미션·EAR·차도 점유 측정, vision JSON 저장.
 - 전송 차이: 수업 send_cin은 TCP 127.0.0.1:3105에 ctname/con JSON과 <EOF>를 보내 nCube TAS를 통한다. 현재 Publisher는 oneM2M HTTP로 Mobius에 직접 CIN을 저장한다. nCube는 AE·컨테이너 구성을 담당한다.
 - 원본 파일 자체를 확보한 것은 아니지만 수업 슬라이드에 있는 코드를 확인했다. 카메라 입력→AI 분석→결과 표시·IoT 저장 구조를 바탕으로 MediaPipe로 재구성했으며, 전송 경로도 변경했다는 범위로 설명한다. 원본 소켓 전송을 그대로 재사용했다고 쓰지 않는다.
+
+
+## 원본과 동일한 설정 작성 형식
+
+conf.js를 수업 원본처럼 var conf/cse/ae/cnt_arr/sub_arr/acp 선언, build cse·ae·cnt·sub·acp, conf 속성 할당, module.exports = conf 순서로 정리했다. 컨테이너도 원본의 count 인덱스 방식으로 작성했다. 원본의 센서명·불필요한 예시 구독·사용하지 않는 ip 모듈은 가져오지 않았고, 차량 구독기가 담당하는 vision 구독은 중복 생성하지 않는다. 기존 TAS 호환 설정과 환경변수는 유지한다. Node 문법 검사와 기본·서버 IP·전체 사용자 지정 환경 3종에서 수정 전후 export 값 일치를 확인했다. 실제 라즈베리파이의 파일은 별도로 교체한 후 nCube를 재시작해야 한다.
