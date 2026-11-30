@@ -19,3 +19,13 @@
 검증: 변경 전후의 내보낸 설정 객체를 비교하되 매 실행마다 달라지는 MQTT clientId만 제외했다. 또한 원본 thyme가 요구하는 설정 필드와 세 컨테이너 경로를 확인했다. 실제 라즈베리파이에서 이 ZIP 버전을 새로 실행하는 통합 검증은 별도다.
 
 수업 facial recognition.py 원본 대조는 아직 남아 있다. 이번 확인은 nCube 설정과 Minecraft Section 5 코드의 확인을 대신 확대 해석하지 않는다.
+
+
+## 라즈베리파이 인식 코드의 수업 근거 추가 확인
+
+사용자가 지목한 03번 강의 PDF를 이미지로 확인했다. 자료에 인쇄된 106~107쪽(PDF 107~108쪽)에 facial_recognition.py의 카메라·분석·전송 코드가 있고, 자료 110쪽(PDF 111쪽)에 컨테이너 이름을 facial_recognition으로 지정한 예가 있다.
+
+- 수업: OpenCV VideoCapture/read/flip, Keras my_model.h5와 Haar 얼굴 검출, 감정 라벨, putText/imshow/waitKey, send_cin.
+- 현재: OpenCV 영상 입력·프리뷰 흐름, MediaPipe Face/Hand/Pose, 미션·EAR·차도 점유 측정, vision JSON 저장.
+- 전송 차이: 수업 send_cin은 TCP 127.0.0.1:3105에 ctname/con JSON과 <EOF>를 보내 nCube TAS를 통한다. 현재 Publisher는 oneM2M HTTP로 Mobius에 직접 CIN을 저장한다. nCube는 AE·컨테이너 구성을 담당한다.
+- 원본 파일 자체를 확보한 것은 아니지만 수업 슬라이드에 있는 코드를 확인했다. 카메라 입력→AI 분석→결과 표시·IoT 저장 구조를 바탕으로 MediaPipe로 재구성했으며, 전송 경로도 변경했다는 범위로 설명한다. 원본 소켓 전송을 그대로 재사용했다고 쓰지 않는다.
