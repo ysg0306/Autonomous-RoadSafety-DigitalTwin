@@ -49,15 +49,15 @@ class SystemDiagram(Flowable):
         arrow(xs[1]+w,71,xs[2],71)
         arrow(xs[2]+w,75,xs[3],75)
         arrow(xs[3],65,xs[2]+w,65)
-        box(xs[2],1,['Freeboard','핵심 값 · CSV'])
+        box(xs[2],1,['리소스브라우저','Freeboard'])
         box(xs[3],1,['Minecraft','가상 차량 · 채팅'])
         arrow(xs[2]+w/2,57,xs[2]+w/2,30)
         arrow(xs[3]+w/2+4,57,xs[3]+w/2+4,30)
         arrow(xs[3]+w/2-4,30,xs[3]+w/2-4,57)
         c.setFont('Plan',6.8)
         c.drawString(0,39,'영상 추론 → HTTP 저장 → MQTT 제어')
-        c.drawString(0,26,'채팅 명령·제어 결과는 Mobius에 HTTP 저장')
-        c.drawString(0,13,'Freeboard는 Mobius 최신값을 조회·시각화')
+        c.drawString(0,26,'리소스브라우저: 원본 데이터·요청 ID 확인')
+        c.drawString(0,13,'Freeboard: 핵심 값 시각화·CSV')
 
 
 def main():
